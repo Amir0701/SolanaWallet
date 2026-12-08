@@ -1,6 +1,6 @@
 # Архитектура фич
 
-Целевая архитектура кода внутри `:feature:<name>:impl`. Обязательна для новых фич. Переведена `send`, она служит эталоном. Остальные фичи — см. «Статус миграции».
+Целевая архитектура кода внутри `:feature:<name>:impl`. Обязательна для новых фич. Переведены `send` (эталон) и `receive`. Остальные фичи — см. «Статус миграции».
 
 Модульная схема не меняется. Границы между модулями (`api` / `impl`, зависимость только от `:core:wallet`, общее состояние в `WalletSessionManager`) описаны в `CLAUDE.md` и `project.md`. Этот документ отвечает на вопрос, как разложить код внутри одного `impl`.
 
@@ -73,6 +73,7 @@ feature/<name>/impl/src/
 
 - ViewModel зависит только от use case. Она не импортирует `data`, `WalletSessionManager`, репозитории и `Dispatchers`: use case и репозитории уже main-safe.
 - Состояние, действия и события экрана лежат в `<Name>MVIComponent.kt`: `data class <Name>ScreenUiState`, `sealed class <Name>Intent` и `sealed interface <Name>Message`.
+- Если у ViewModel нет действий или событий, `<Name>Intent` и `<Name>Message` не заводятся. Действие, которое не трогает состояние и бизнес-правила (копирование в буфер обмена), остаётся в Composable и приходит в `<Name>ScreenContent` колбэком, как `onCopy` в receive.
 - Состояние наружу — `StateFlow<<Name>ScreenUiState>`. Одноразовые события — `Channel<<Name>Message>` + `receiveAsFlow()`.
 - Действия пользователя ViewModel принимает одним методом `onIntent(intent: <Name>Intent)` с исчерпывающим `when`. Остальные её методы — `private`. Навигация — не интент: она уходит колбэком.
 - ViewModel переводит `<Action>Result` в `<Name>ScreenUiState` и события. Текст для пользователя берётся из `strings.xml` в Composable, а не во ViewModel.
@@ -124,7 +125,7 @@ Use case и реализации репозиториев создаются ч�
 | Фича | Статус |
 |---|---|
 | `send` | переведена, эталон |
-| `receive` | не переведена |
+| `receive` | переведена: только наблюдение, без интентов |
 | `auth` | не переведена |
 | home в `:app` | не фича-модуль, вне этого документа |
 
