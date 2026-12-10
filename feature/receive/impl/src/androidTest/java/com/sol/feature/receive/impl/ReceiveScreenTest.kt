@@ -5,6 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.sol.feature.receive.impl.presentation.ReceiveScreen
+import com.sol.feature.receive.impl.presentation.ReceiveScreenUiState
+import com.sol.feature.receive.impl.presentation.ReceiveViewModel
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +26,7 @@ class ReceiveScreenTest {
 
     private fun fakeViewModel(key: String = publicKey): ReceiveViewModel =
         mockk<ReceiveViewModel>().also { viewModel ->
-            every { viewModel.publicKey } returns MutableStateFlow(key)
+            every { viewModel.state } returns MutableStateFlow(ReceiveScreenUiState(publicKey = key))
         }
 
     @Test

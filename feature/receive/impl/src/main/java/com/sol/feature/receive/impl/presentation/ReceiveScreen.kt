@@ -1,4 +1,4 @@
-package com.sol.feature.receive.impl
+package com.sol.feature.receive.impl.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sol.feature.receive.impl.R
 
 @Composable
 internal fun ReceiveScreen(
@@ -26,15 +27,15 @@ internal fun ReceiveScreen(
     modifier: Modifier = Modifier,
     viewModel: ReceiveViewModel = hiltViewModel(),
 ) {
-    val publicKey by viewModel.publicKey.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val clipboardManager = LocalClipboardManager.current
     val copiedText = stringResource(R.string.receive_copied)
 
-    ReceiveContent(
-        publicKey = publicKey,
+    ReceiveScreenContent(
+        state = state,
         onBack = onBack,
         onCopy = {
-            clipboardManager.setText(AnnotatedString(publicKey))
+            clipboardManager.setText(AnnotatedString(state.publicKey))
             onShowMessage(copiedText)
         },
         modifier = modifier,
@@ -42,8 +43,8 @@ internal fun ReceiveScreen(
 }
 
 @Composable
-internal fun ReceiveContent(
-    publicKey: String,
+fun ReceiveScreenContent(
+    state: ReceiveScreenUiState,
     onBack: () -> Unit,
     onCopy: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,7 +54,7 @@ internal fun ReceiveContent(
         Text(stringResource(R.string.receive_body), style = MaterialTheme.typography.bodyMedium)
         SelectionContainer {
             Text(
-                text = publicKey,
+                text = state.publicKey,
                 style = MaterialTheme.typography.bodyLarge,
                 fontFamily = FontFamily.Monospace,
             )
