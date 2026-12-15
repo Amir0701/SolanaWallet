@@ -6,6 +6,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.sol.feature.auth.impl.presentation.AuthError
+import com.sol.feature.auth.impl.presentation.AuthIntent
+import com.sol.feature.auth.impl.presentation.AuthScreen
+import com.sol.feature.auth.impl.presentation.AuthScreenUiState
+import com.sol.feature.auth.impl.presentation.AuthViewModel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -22,7 +27,7 @@ class AuthScreenTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private fun fakeViewModel(
-        state: AuthViewModel.UiState = AuthViewModel.UiState(),
+        state: AuthScreenUiState = AuthScreenUiState(),
         authenticated: kotlinx.coroutines.flow.Flow<Unit> = flowOf(),
     ): AuthViewModel = mockk<AuthViewModel>(relaxed = true).also { viewModel ->
         every { viewModel.state } returns MutableStateFlow(state)
@@ -53,12 +58,12 @@ class AuthScreenTest {
             .onNodeWithText(composeTestRule.activity.getString(R.string.auth_create_wallet))
             .performClick()
 
-        verify { viewModel.createWallet() }
+        verify { viewModel.onIntent(AuthIntent.CreateWallet) }
     }
 
     @Test
     fun authScreen_typingImportText_invokesOnImportTextChange() {
-        val viewModel = fakeViewModel(state = AuthViewModel.UiState(importText = "seed words here"))
+        val viewModel = fakeViewModel(state = AuthScreenUiState(importText = "seed words here"))
         composeTestRule.setContent {
             AuthScreen(onAuthenticated = {}, onShowMessage = {}, viewModel = viewModel)
         }
@@ -67,7 +72,7 @@ class AuthScreenTest {
             .onNodeWithText("seed words here")
             .performTextInput("more")
 
-        verify { viewModel.onImportTextChange(any()) }
+        verify { viewModel.onIntent(any<AuthIntent.ChangeImportText>()) }
     }
 
     @Test
@@ -81,12 +86,12 @@ class AuthScreenTest {
             .onNodeWithText(composeTestRule.activity.getString(R.string.auth_import_action))
             .performClick()
 
-        verify { viewModel.importWallet() }
+        verify { viewModel.onIntent(AuthIntent.ImportWallet) }
     }
 
     @Test
     fun authScreen_invalidMnemonicError_showsMessageAndClearsError() {
-        val viewModel = fakeViewModel(state = AuthViewModel.UiState(error = AuthError.InvalidMnemonic))
+        val viewModel = fakeViewModel(state = AuthScreenUiState(error = AuthError.InvalidMnemonic))
         var shownMessage: String? = null
         composeTestRule.setContent {
             AuthScreen(onAuthenticated = {}, onShowMessage = { shownMessage = it }, viewModel = viewModel)
@@ -98,12 +103,12 @@ class AuthScreenTest {
             composeTestRule.activity.getString(R.string.auth_error_invalid_mnemonic),
             shownMessage,
         )
-        verify { viewModel.clearError() }
+        verify { viewModel.onIntent(AuthIntent.ClearError) }
     }
 
     @Test
     fun authScreen_plainError_showsRawMessage() {
-        val viewModel = fakeViewModel(state = AuthViewModel.UiState(error = AuthError.Plain("boom")))
+        val viewModel = fakeViewModel(state = AuthScreenUiState(error = AuthError.Plain("boom")))
         var shownMessage: String? = null
         composeTestRule.setContent {
             AuthScreen(onAuthenticated = {}, onShowMessage = { shownMessage = it }, viewModel = viewModel)
@@ -117,7 +122,7 @@ class AuthScreenTest {
     @Test
     fun authScreen_withMnemonic_showsDialogAndConfirms() {
         val viewModel = fakeViewModel(
-            state = AuthViewModel.UiState(mnemonic = listOf("alpha", "bravo", "charlie")),
+            state = AuthScreenUiState(mnemonic = listOf("alpha", "bravo", "charlie")),
         )
         composeTestRule.setContent {
             AuthScreen(onAuthenticated = {}, onShowMessage = {}, viewModel = viewModel)
@@ -132,7 +137,7 @@ class AuthScreenTest {
             .onNodeWithText(context.getString(R.string.auth_mnemonic_confirm))
             .performClick()
 
-        verify { viewModel.confirmMnemonicSaved() }
+        verify { viewModel.onIntent(AuthIntent.ConfirmMnemonicSaved) }
     }
 
     @Test

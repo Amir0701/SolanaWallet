@@ -3,6 +3,9 @@ package com.sol.feature.auth.impl
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.sol.feature.auth.impl.presentation.AuthScreenContent
+import com.sol.feature.auth.impl.presentation.AuthScreenUiState
+import com.sol.feature.auth.impl.presentation.MnemonicSavedDialog
 
 class AuthScreenScreenshotTest {
 
@@ -10,11 +13,9 @@ class AuthScreenScreenshotTest {
     @Preview(showBackground = true)
     @Composable
     fun AuthScreenScreenshotTest(){
-        OnboardingContent(
-            importText = "Импортировать",
-            onImportTextChange = {},
-            onCreate = {},
-            onImport = {},
+        AuthScreenContent(
+            state = AuthScreenUiState(importText = "Импортировать"),
+            onIntent = {},
         )
     }
 
