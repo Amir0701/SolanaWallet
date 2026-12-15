@@ -1,4 +1,4 @@
-package com.sol.feature.receive.impl
+package com.sol.feature.send.impl
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.sol.feature.send.impl.R
 import com.sol.feature.send.impl.presentation.SendIntent
 import com.sol.feature.send.impl.presentation.SendMessage
 import com.sol.feature.send.impl.presentation.SendScreen
