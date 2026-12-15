@@ -4,6 +4,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sol.feature.auth.api.AuthFeature
+import com.sol.feature.auth.impl.presentation.AuthScreen
 
 /**
  * Регистрирует экран авторизации в графе навигации хоста.

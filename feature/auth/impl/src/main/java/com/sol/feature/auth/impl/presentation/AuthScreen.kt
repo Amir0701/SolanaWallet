@@ -1,4 +1,4 @@
-package com.sol.feature.auth.impl
+package com.sol.feature.auth.impl.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sol.feature.auth.impl.R
 
 @Composable
 internal fun AuthScreen(
@@ -45,15 +46,13 @@ internal fun AuthScreen(
                 is AuthError.Plain -> error.text
             }
             onShowMessage(text)
-            viewModel.clearError()
+            viewModel.onIntent(AuthIntent.ClearError)
         }
     }
 
-    OnboardingContent(
-        importText = state.importText,
-        onImportTextChange = viewModel::onImportTextChange,
-        onCreate = viewModel::createWallet,
-        onImport = viewModel::importWallet,
+    AuthScreenContent(
+        state = state,
+        onIntent = viewModel::onIntent,
         modifier = modifier,
     )
 
@@ -61,17 +60,15 @@ internal fun AuthScreen(
     if (mnemonic != null) {
         MnemonicSavedDialog(
             mnemonic = mnemonic,
-            onConfirm = viewModel::confirmMnemonicSaved,
+            onConfirm = { viewModel.onIntent(AuthIntent.ConfirmMnemonicSaved) },
         )
     }
 }
 
 @Composable
-internal fun OnboardingContent(
-    importText: String,
-    onImportTextChange: (String) -> Unit,
-    onCreate: () -> Unit,
-    onImport: () -> Unit,
+fun AuthScreenContent(
+    state: AuthScreenUiState,
+    onIntent: (AuthIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -87,7 +84,7 @@ internal fun OnboardingContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { onIntent(AuthIntent.CreateWallet) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.auth_create_wallet))
         }
         Text(
@@ -95,15 +92,15 @@ internal fun OnboardingContent(
             style = MaterialTheme.typography.labelLarge,
         )
         OutlinedTextField(
-            value = importText,
-            onValueChange = onImportTextChange,
+            value = state.importText,
+            onValueChange = { onIntent(AuthIntent.ChangeImportText(it)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(140.dp),
             minLines = 4,
             placeholder = { Text(stringResource(R.string.auth_import_hint)) },
         )
-        OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onIntent(AuthIntent.ImportWallet) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.auth_import_action))
         }
     }
