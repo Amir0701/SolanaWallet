@@ -1,0 +1,58 @@
+name: AI review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Claude review
+    # Черновики не ревьюим; PR из форков не получают секреты
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Claude review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Сделай code review этого PR. Это Android-кошелёк Solana: правила проекта — в CLAUDE.md,
+            архитектура слоёв — в docs/architecture.md. Смотри только изменения PR (`gh pr diff`).
+
+            В первую очередь ищи:
+            1. Безопасность ключей: мнемоника или приватный ключ в логах, обычных prefs, тестах,
+               текстах ошибок, состоянии UI дольше одного показа; ключ вне WalletSessionManager.transfer;
+               secure_wallet_storage в правилах бэкапа.
+            2. Изменения деривации или формата хранения фразы в WalletManager / SecureStorage.
+            3. Ошибки в суммах: lamports как Long, перевод SOL ↔ lamports только через SolFormatting,
+               переполнение и округление.
+            4. Сеть: Mainnet по умолчанию, реальный RPC в тестах.
+            5. Нарушения архитектуры: фича :impl зависит от :core:crypto, :core:network или чужого impl;
+               NavController в экране; состояние не через StateFlow<UiState>.
+            6. Обычные баги: корректность, гонки в корутинах, утечки, отсутствие тестов на новую логику.
+
+            Пиши по-русски. Конкретные проблемы — inline-комментариями к строкам
+            (mcp__github_inline_comment__create_inline_comment). В конце один общий комментарий
+            через `gh pr comment` с кратким итогом. Не комментируй стиль и мелочи без последствий.
+            Если проблем нет — так и напиши в итоговом комментарии.
+          claude_args: |
+            --model claude-opus-5-5
+            --effort high
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
