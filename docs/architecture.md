@@ -145,3 +145,5 @@ grep -rnE '^import (com\.sol\.core\.wallet\.WalletSessionManager|com\.sol\.featu
 ```
 
 План: заменить эти команды Konsist-тестами, чтобы нарушение роняло `testDebugUnitTest`.
+
+Каждый PR в `master` дополнительно проверяет AI-ревью (`.github/workflows/claude-review.yml`): оно не блокирует merge, но замечания по ключам, суммам и слоям стоит разобрать.
