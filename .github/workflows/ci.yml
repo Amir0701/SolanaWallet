@@ -115,14 +115,46 @@ jobs:
           chmod +x gradlew
           ./gradlew validateDebugScreenshotTest --stacktrace
 
+      # Один HTML без внешних файлов: GitHub открывает его прямо в браузере
+      - name: Build screenshot failures page
+        if: failure()
+        run: python3 -I .github/scripts/screenshot_failures_report.py . screenshot-report/screenshot-failures.html
+
+      - name: Upload screenshot failures page
+        id: upload-page
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          path: screenshot-report/screenshot-failures.html
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload screenshot test reports
-        if: always()
-        uses: actions/upload-artifact@v4
+        id: upload-reports
+        if: failure()
+        uses: actions/upload-artifact@v7
         with:
           name: screenshot-test-reports
           path: "**/build/reports/screenshotTest/**"
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Link reports in job summary
+        if: failure()
+        env:
+          PAGE_URL: ${{ steps.upload-page.outputs.artifact-url }}
+          REPORTS_URL: ${{ steps.upload-reports.outputs.artifact-url }}
+        run: |
+          {
+            echo "### Скриншот-тесты упали"
+            if [ -n "$PAGE_URL" ]; then
+              echo "- [Эталон / сейчас / разница — открыть в браузере]($PAGE_URL)"
+            fi
+            if [ -n "$REPORTS_URL" ]; then
+              echo "- [Полный отчёт Gradle (zip, внутри index.html каждого модуля)]($REPORTS_URL)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   ui-test:
     name: UI tests
