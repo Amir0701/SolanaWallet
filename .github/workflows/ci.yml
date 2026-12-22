@@ -92,6 +92,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     timeout-minutes: 30
+    outputs:
+      page-url: ${{ steps.upload-page.outputs.artifact-url }}
+      reports-url: ${{ steps.upload-reports.outputs.artifact-url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -155,6 +158,65 @@ jobs:
               echo "- [Полный отчёт Gradle (zip, внутри index.html каждого модуля)]($REPORTS_URL)"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Отдельный job: право писать в PR не попадает туда, где выполняется код из PR
+  screenshot-comment:
+    name: Screenshot report comment
+    needs: screenshot-test
+    # У PR из форков токен только на чтение
+    if: >-
+      !cancelled()
+      && contains(fromJSON('["success", "failure"]'), needs.screenshot-test.result)
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment on PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.screenshot-test.result }}
+          PAGE_URL: ${{ needs.screenshot-test.outputs.page-url }}
+          REPORTS_URL: ${{ needs.screenshot-test.outputs.reports-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- screenshot-report -->'
+          old=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+
+          if [ "$RESULT" = "success" ]; then
+            # Зелёный прогон: гасим старый комментарий, новый не создаём
+            for id in $old; do
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" --silent \
+                -f body="$marker"$'\n'"✅ Скриншот-тесты проходят (коммит $SHA)."
+            done
+            exit 0
+          fi
+
+          {
+            echo "$marker"
+            echo "## ❌ Скриншот-тесты упали"
+            echo
+            if [ -n "$PAGE_URL" ]; then
+              echo "### 👉 [Открыть отчёт: эталон / сейчас / разница]($PAGE_URL)"
+              echo
+            fi
+            if [ -n "$REPORTS_URL" ]; then
+              echo "- [Полный отчёт Gradle (zip)]($REPORTS_URL)"
+            fi
+            echo "- [Прогон CI]($RUN_URL)"
+            echo
+            echo "Коммит $SHA. Для отчётов нужен вход в GitHub, хранятся 7 дней."
+          } > comment.md
+          gh api "repos/$REPO/issues/$PR/comments" --silent -F body=@comment.md
+          # Удаляем прежний, чтобы свежая ссылка всегда была внизу PR
+          for id in $old; do
+            gh api -X DELETE "repos/$REPO/issues/comments/$id" --silent
+          done
 
   ui-test:
     name: UI tests
