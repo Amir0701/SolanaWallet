@@ -94,7 +94,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       page-url: ${{ steps.upload-page.outputs.artifact-url }}
-      reports-url: ${{ steps.upload-reports.outputs.artifact-url }}
+      full-page-url: ${{ steps.upload-full-page.outputs.artifact-url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -116,7 +116,8 @@ jobs:
       - name: Validate screenshot tests
         run: |
           chmod +x gradlew
-          ./gradlew validateDebugScreenshotTest --stacktrace
+          # --continue: падение в одном модуле не должно убирать остальные из отчёта
+          ./gradlew validateDebugScreenshotTest --continue --stacktrace
 
       # Один HTML без внешних файлов: GitHub открывает его прямо в браузере
       - name: Build screenshot failures page
@@ -133,8 +134,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Build full screenshot report page
+        if: failure()
+        run: python3 -I .github/scripts/screenshot_full_report.py . screenshot-report/screenshot-full-report.html
+
+      - name: Upload full screenshot report page
+        id: upload-full-page
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          path: screenshot-report/screenshot-full-report.html
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload screenshot test reports
-        id: upload-reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -147,15 +161,15 @@ jobs:
         if: failure()
         env:
           PAGE_URL: ${{ steps.upload-page.outputs.artifact-url }}
-          REPORTS_URL: ${{ steps.upload-reports.outputs.artifact-url }}
+          FULL_PAGE_URL: ${{ steps.upload-full-page.outputs.artifact-url }}
         run: |
           {
             echo "### Скриншот-тесты упали"
             if [ -n "$PAGE_URL" ]; then
               echo "- [Эталон / сейчас / разница — открыть в браузере]($PAGE_URL)"
             fi
-            if [ -n "$REPORTS_URL" ]; then
-              echo "- [Полный отчёт Gradle (zip, внутри index.html каждого модуля)]($REPORTS_URL)"
+            if [ -n "$FULL_PAGE_URL" ]; then
+              echo "- [Полный отчёт по всем скриншот-тестам — открыть в браузере]($FULL_PAGE_URL)"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -181,7 +195,7 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
           RESULT: ${{ needs.screenshot-test.result }}
           PAGE_URL: ${{ needs.screenshot-test.outputs.page-url }}
-          REPORTS_URL: ${{ needs.screenshot-test.outputs.reports-url }}
+          FULL_PAGE_URL: ${{ needs.screenshot-test.outputs.full-page-url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           marker='<!-- screenshot-report -->'
@@ -205,8 +219,9 @@ jobs:
               echo "### 👉 [Открыть отчёт: эталон / сейчас / разница]($PAGE_URL)"
               echo
             fi
-            if [ -n "$REPORTS_URL" ]; then
-              echo "- [Полный отчёт Gradle (zip)]($REPORTS_URL)"
+            if [ -n "$FULL_PAGE_URL" ]; then
+              echo "### 📋 [Полный отчёт по всем скриншот-тестам]($FULL_PAGE_URL)"
+              echo
             fi
             echo "- [Прогон CI]($RUN_URL)"
             echo
