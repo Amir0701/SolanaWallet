@@ -13,7 +13,7 @@ class HomeScreenScreenshotTest {
     fun HomeScreenPreviewTest(){
         HomeScreen(
             publicKey = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-            balanceLamports = 1000000000,
+            balanceLamports = 2500000000,
             isLoadingBalance = false,
             onRefresh = {},
             onSend = {},
